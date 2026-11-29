@@ -7,9 +7,24 @@ m=pd.read_csv(root/"matches.csv")
 st.set_page_config(page_title="Tennis Performance Hub",layout="wide")
 st.title("Tennis Performance Hub")
 st.caption("Synthetic data only")
+
+import os
+import csv
+from pathlib import Path
+
+def private_labels():
+    path = os.getenv("TENNIS_PRIVATE_ROSTER")
+    if not path:
+        return {}
+    with open(Path(path), newline="", encoding="utf-8") as f:
+        return {r["player_id"]: r["display_name"] for r in csv.DictReader(f)}
+
+labels = private_labels()
+if labels:
+    st.warning("Private roster enabled. All performance values are simulated, not actual assessments. Do not share this screen.")
 program=st.sidebar.selectbox("Program",["All"]+sorted(d.program.unique()))
 pool=d if program=="All" else d[d.program==program]
-p=st.sidebar.selectbox("Player",sorted(pool.player_id.unique()))
+p=st.sidebar.selectbox("Player",sorted(pool.player_id.unique()), format_func=lambda p: labels.get(p,p))
 h=pool[pool.player_id==p].sort_values("month")
 g=m[m.player_id==p]
 domains=["technical","tactical","physical","mental"]
